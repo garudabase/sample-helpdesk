@@ -59,7 +59,7 @@ const navItems = allNavItems.filter((item) => hasPermission(Astro.locals.user, i
     </aside>
 
     <!-- Main Area -->
-    <div class="flex flex-1 flex-col">
+    <div class="flex min-w-0 flex-1 flex-col">
       <header class="flex h-16 items-center justify-between border-b border-border bg-card/60 px-4 backdrop-blur-sm sm:px-6">
         <div class="flex items-center gap-3">
           <button
@@ -128,9 +128,29 @@ const navItems = allNavItems.filter((item) => hasPermission(Astro.locals.user, i
         </div>
       </nav>
 
-      <main class="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 sm:p-6 md:pb-8 lg:p-8">
         <slot />
       </main>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav
+        aria-label="Mobile bottom navigation"
+        class="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <div class="flex items-stretch justify-around">
+          {navItems.slice(0, 4).map((item) => (
+            <a
+              href={item.href}
+              class:list={[
+                'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-[11px] font-medium transition-colors',
+                active === item.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+              ]}
+            >
+              <span class="truncate max-w-full">{item.label}</span>
+            </a>
+          ))}
+        </div>
+      </nav>
     </div>
   </div>
 

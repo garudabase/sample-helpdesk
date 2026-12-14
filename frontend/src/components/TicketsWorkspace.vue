@@ -6,6 +6,7 @@ import Input from '@/components/ui/Input.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Dialog from '@/components/ui/Dialog.vue';
+import Fab from '@/components/ui/Fab.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
 
 interface TicketItem {
@@ -174,7 +175,29 @@ onMounted(() => {
         No tickets match the current filters.
       </div>
 
-      <div v-else class="overflow-x-auto">
+      <div v-else class="divide-y divide-border md:hidden">
+        <a
+          v-for="tk in tickets"
+          :key="tk.id"
+          :href="`/app/tickets/${tk.id}`"
+          class="block p-4 space-y-2 hover:bg-secondary/20 transition-colors"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-semibold text-primary">{{ tk.ticket_number }}</span>
+            <div class="flex items-center gap-1.5">
+              <Badge :variant="priorityVariant(tk.priority)">{{ tk.priority }}</Badge>
+              <Badge :variant="statusVariant(tk.status)">{{ tk.status }}</Badge>
+            </div>
+          </div>
+          <div class="font-medium text-sm text-foreground">{{ tk.subject }}</div>
+          <div class="flex items-center justify-between text-xs text-muted-foreground">
+            <span class="capitalize">{{ tk.category }} &bull; {{ tk.requester.full_name || tk.requester.email }}</span>
+            <span v-if="tk.sla_breached" class="font-semibold text-destructive">SLA Breached</span>
+          </div>
+        </a>
+      </div>
+
+      <div v-if="!loading && tickets.length > 0" class="hidden md:block overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="border-b border-border bg-secondary/40 text-xs uppercase text-muted-foreground">
             <tr>
@@ -229,6 +252,8 @@ onMounted(() => {
         </div>
       </div>
     </Card>
+
+    <Fab class="md:hidden" aria-label="Create new ticket" label="New Ticket" @click="showCreate = true" />
 
     <Dialog :open="showCreate" title="Create Support Ticket" @close="showCreate = false">
       <form class="space-y-4" @submit.prevent="submitTicket">
