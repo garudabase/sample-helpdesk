@@ -15,4 +15,7 @@ export default defineConfig({
   security: {
     checkOrigin: true,
   },
+  devToolbar: {
+    enabled: false,
+  },
 });
