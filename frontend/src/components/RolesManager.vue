@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { AlertCircle, CheckCircle2, Pencil, Plus, Shield } from '@lucide/vue';
+import { computed, onMounted, ref } from 'vue';
+import { AlertCircle, CheckCircle2, Pencil, Plus, Search, Shield, Trash2 } from '@lucide/vue';
 import Alert from './ui/Alert.vue';
 import Badge from './ui/Badge.vue';
 import Button from './ui/Button.vue';
@@ -37,23 +37,37 @@ const availablePermissions = ref<PermissionItem[]>([]);
 const loading = ref(true);
 const errorMsg = ref('');
 const successMsg = ref('');
+const searchQuery = ref('');
 
+const showCreateModal = ref(false);
 const name = ref('');
 const description = ref('');
 const selectedPermissions = ref<string[]>([]);
 const creating = ref(false);
 
 const editingRole = ref<RoleItem | null>(null);
+const editDescription = ref('');
 const editPermissions = ref<string[]>([]);
 const savingEdit = ref(false);
 
+const deletingRole = ref<RoleItem | null>(null);
+const deleting = ref(false);
+
+const filteredRoles = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return roles.value;
+  return roles.value.filter(
+    (r) =>
+      r.name.toLowerCase().includes(q) ||
+      r.description.toLowerCase().includes(q) ||
+      r.permissions.some((p) => p.toLowerCase().includes(q)),
+  );
+});
+
 function togglePerm(list: string[], code: string) {
   const idx = list.indexOf(code);
-  if (idx >= 0) {
-    list.splice(idx, 1);
-  } else {
-    list.push(code);
-  }
+  if (idx >= 0) list.splice(idx, 1);
+  else list.push(code);
 }
 
 async function loadRoles() {
@@ -101,6 +115,7 @@ async function createRole() {
       return;
     }
     successMsg.value = props.labels.roleCreatedOk;
+    showCreateModal.value = false;
     name.value = '';
     description.value = '';
     selectedPermissions.value = [];
@@ -112,26 +127,30 @@ async function createRole() {
 
 function openEditModal(role: RoleItem) {
   editingRole.value = role;
+  editDescription.value = role.description;
   editPermissions.value = [...role.permissions];
 }
 
-async function saveRolePermissions() {
+async function saveRoleEdit() {
   if (!editingRole.value) return;
   savingEdit.value = true;
   errorMsg.value = '';
   successMsg.value = '';
   try {
-    const res = await fetch(`/api/roles/${encodeURIComponent(editingRole.value.id)}/permissions`, {
-      method: 'PUT',
+    const res = await fetch(`/api/roles/${encodeURIComponent(editingRole.value.id)}`, {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ permissions: editPermissions.value }),
+      body: JSON.stringify({
+        description: editDescription.value,
+        permissions: editPermissions.value,
+      }),
     });
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { detail?: string };
       errorMsg.value = err.detail ?? `Failed (${res.status})`;
       return;
     }
-    successMsg.value = `Updated permissions for ${editingRole.value.name}.`;
+    successMsg.value = `Updated role ${editingRole.value.name}.`;
     editingRole.value = null;
     await loadRoles();
   } finally {
@@ -139,90 +158,79 @@ async function saveRolePermissions() {
   }
 }
 
+async function confirmDeleteRole() {
+  if (!deletingRole.value) return;
+  deleting.value = true;
+  errorMsg.value = '';
+  successMsg.value = '';
+  try {
+    const res = await fetch(`/api/roles/${encodeURIComponent(deletingRole.value.id)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { detail?: string };
+      errorMsg.value = err.detail ?? `Failed (${res.status})`;
+      return;
+    }
+    successMsg.value = `Deleted role ${deletingRole.value.name}.`;
+    deletingRole.value = null;
+    await loadRoles();
+  } finally {
+    deleting.value = false;
+  }
+}
+
 onMounted(loadRoles);
 </script>
 
 <template>
-  <div class="space-y-6">
-    <Card class="p-4 sm:p-6">
-      <div class="mb-4 flex items-center gap-2.5">
-        <Plus class="h-5 w-5 text-primary" />
-        <div>
-          <h2 class="text-lg font-semibold">{{ labels.createRole }}</h2>
-          <p class="text-xs text-muted-foreground">
-            Role names are automatically normalized with <code>ROLE_</code> prefix (e.g. <code>SUPPORT_LEAD</code>).
-          </p>
-        </div>
+  <Card class="p-4 sm:p-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <Shield class="h-5 w-5 text-primary" />
+        <h1 class="text-lg font-semibold">{{ labels.rolesTitle }}</h1>
       </div>
+      <Button size="sm" @click="showCreateModal = true">
+        <Plus class="h-4 w-4" />
+        {{ labels.createRole }}
+      </Button>
+    </div>
 
-      <Alert v-if="errorMsg" variant="destructive" class="mb-4">
-        <AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
-        <span>{{ errorMsg }}</span>
-      </Alert>
+    <div class="relative mb-4">
+      <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Input v-model="searchQuery" type="search" placeholder="Filter roles or permissions..." class="pl-9" />
+    </div>
 
-      <Alert v-if="successMsg" variant="success" class="mb-4">
-        <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0" />
-        <span>{{ successMsg }}</span>
-      </Alert>
+    <Alert v-if="errorMsg" variant="destructive" class="mb-4">
+      <AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
+      <span>{{ errorMsg }}</span>
+    </Alert>
 
-      <form class="space-y-4" @submit.prevent="createRole">
-        <div class="grid gap-3 sm:grid-cols-2">
-          <Input v-model="name" type="text" required :placeholder="`${labels.roleName} (e.g. ROLE_AUDITOR)`" />
-          <Input v-model="description" type="text" :placeholder="labels.roleDesc" />
-        </div>
+    <Alert v-if="successMsg" variant="success" class="mb-4">
+      <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0" />
+      <span>{{ successMsg }}</span>
+    </Alert>
 
-        <div v-if="availablePermissions.length > 0" class="space-y-2">
-          <div class="text-xs font-medium text-muted-foreground">
-            Assign Permissions ({{ selectedPermissions.length }} selected)
+    <div v-if="loading" class="space-y-3">
+      <Skeleton class="h-16 w-full" />
+      <Skeleton class="h-16 w-full" />
+    </div>
+
+    <div v-else class="space-y-3">
+      <div
+        v-for="r in filteredRoles"
+        :key="r.id"
+        class="rounded-lg border border-border bg-background/60 p-4 space-y-3"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-foreground">{{ r.name }}</span>
+              <Badge v-if="r.is_system" variant="default">System</Badge>
+            </div>
+            <p class="text-xs text-muted-foreground">{{ r.description || '—' }}</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button
-              v-for="perm in availablePermissions"
-              :key="perm.code"
-              type="button"
-              :title="perm.description"
-              :class="[
-                'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                selectedPermissions.includes(perm.code)
-                  ? 'border-primary bg-primary/15 text-primary'
-                  : 'border-border bg-secondary/40 text-muted-foreground hover:text-foreground',
-              ]"
-              @click="togglePerm(selectedPermissions, perm.code)"
-            >
-              {{ perm.code }}
-            </button>
-          </div>
-        </div>
-
-        <Button type="submit" :disabled="creating">{{ creating ? '...' : labels.createRole }}</Button>
-      </form>
-    </Card>
-
-    <Card class="p-4 sm:p-6">
-      <div class="mb-4 flex items-center gap-2.5">
-        <Shield class="h-5 w-5 text-primary" />
-        <h2 class="text-lg font-semibold">{{ labels.rolesTitle }}</h2>
-      </div>
-
-      <div v-if="loading" class="space-y-3">
-        <Skeleton class="h-16 w-full" />
-        <Skeleton class="h-16 w-full" />
-      </div>
-
-      <div v-else class="space-y-3">
-        <div
-          v-for="r in roles"
-          :key="r.id"
-          class="rounded-lg border border-border bg-background/60 p-4 space-y-3"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-foreground">{{ r.name }}</span>
-                <Badge v-if="r.is_system" variant="default">System</Badge>
-              </div>
-              <p class="text-xs text-muted-foreground">{{ r.description || '—' }}</p>
-            </div>
             <Button
               v-if="r.name !== 'ROLE_SUPER_ADMIN'"
               variant="outline"
@@ -231,47 +239,122 @@ onMounted(loadRoles);
               @click="openEditModal(r)"
             >
               <Pencil class="h-3.5 w-3.5" />
-              Edit Permissions
+              Edit
+            </Button>
+            <Button
+              v-if="!r.is_system"
+              variant="destructive"
+              size="sm"
+              type="button"
+              @click="deletingRole = r"
+            >
+              <Trash2 class="h-3.5 w-3.5" />
+              Delete
             </Button>
           </div>
-          <div v-if="r.permissions.length > 0" class="flex flex-wrap gap-1.5">
-            <Badge v-for="perm in r.permissions" :key="perm" variant="secondary">{{ perm }}</Badge>
-          </div>
-          <div v-else class="text-xs text-muted-foreground">No explicit permissions assigned.</div>
         </div>
+        <div v-if="r.permissions.length > 0" class="flex flex-wrap gap-1.5">
+          <Badge v-for="perm in r.permissions" :key="perm" variant="secondary">{{ perm }}</Badge>
+        </div>
+        <div v-else class="text-xs text-muted-foreground">No explicit permissions assigned.</div>
       </div>
-    </Card>
+    </div>
 
+    <!-- Create Role Modal -->
+    <Dialog
+      :open="showCreateModal"
+      :title="labels.createRole"
+      description="Role names are auto-prefixed with ROLE_ (e.g. SUPPORT_LEAD)."
+      @update:open="(v) => { if (!v) showCreateModal = false; }"
+    >
+      <form class="space-y-4" @submit.prevent="createRole">
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-muted-foreground">{{ labels.roleName }}</label>
+          <Input v-model="name" type="text" required placeholder="e.g. ROLE_AUDITOR" />
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-muted-foreground">{{ labels.roleDesc }}</label>
+          <Input v-model="description" type="text" placeholder="Short description of responsibilities" />
+        </div>
+        <div v-if="availablePermissions.length > 0" class="space-y-2">
+          <div class="text-xs font-medium text-muted-foreground">
+            Permissions ({{ selectedPermissions.length }} selected)
+          </div>
+          <div class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
+            <button
+              v-for="perm in availablePermissions"
+              :key="perm.code"
+              type="button"
+              :class="[
+                'cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                selectedPermissions.includes(perm.code)
+                  ? 'border-primary bg-primary/15 text-primary'
+                  : 'border-border bg-secondary/40 text-muted-foreground',
+              ]"
+              @click="togglePerm(selectedPermissions, perm.code)"
+            >
+              {{ perm.code }}
+            </button>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <Button type="button" variant="outline" size="sm" @click="showCreateModal = false">Cancel</Button>
+          <Button type="submit" size="sm" :disabled="creating">{{ creating ? 'Saving...' : labels.createRole }}</Button>
+        </div>
+      </form>
+    </Dialog>
+
+    <!-- Edit Role Modal -->
     <Dialog
       :open="Boolean(editingRole)"
-      :title="`Edit Permissions — ${editingRole?.name ?? ''}`"
-      description="Toggle granular permissions for this role."
+      :title="`Edit ${editingRole?.name ?? ''}`"
+      description="Update description and granular permissions."
       @update:open="(v) => { if (!v) editingRole = null; }"
     >
-      <div class="space-y-4">
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="perm in availablePermissions"
-            :key="perm.code"
-            type="button"
-            :class="[
-              'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-              editPermissions.includes(perm.code)
-                ? 'border-primary bg-primary/15 text-primary'
-                : 'border-border bg-secondary/40 text-muted-foreground hover:text-foreground',
-            ]"
-            @click="togglePerm(editPermissions, perm.code)"
-          >
-            {{ perm.code }}
-          </button>
+      <form class="space-y-4" @submit.prevent="saveRoleEdit">
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-muted-foreground">{{ labels.roleDesc }}</label>
+          <Input v-model="editDescription" type="text" />
+        </div>
+        <div class="space-y-2">
+          <div class="text-xs font-medium text-muted-foreground">Permissions</div>
+          <div class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
+            <button
+              v-for="perm in availablePermissions"
+              :key="perm.code"
+              type="button"
+              :class="[
+                'cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                editPermissions.includes(perm.code)
+                  ? 'border-primary bg-primary/15 text-primary'
+                  : 'border-border bg-secondary/40 text-muted-foreground',
+              ]"
+              @click="togglePerm(editPermissions, perm.code)"
+            >
+              {{ perm.code }}
+            </button>
+          </div>
         </div>
         <div class="flex justify-end gap-2">
           <Button variant="outline" size="sm" type="button" @click="editingRole = null">Cancel</Button>
-          <Button size="sm" type="button" :disabled="savingEdit" @click="saveRolePermissions">
-            {{ savingEdit ? 'Saving...' : 'Save Permissions' }}
-          </Button>
+          <Button size="sm" type="submit" :disabled="savingEdit">{{ savingEdit ? 'Saving...' : 'Save Changes' }}</Button>
         </div>
+      </form>
+    </Dialog>
+
+    <!-- Delete Role Confirmation Modal -->
+    <Dialog
+      :open="Boolean(deletingRole)"
+      :title="`Delete ${deletingRole?.name ?? ''}`"
+      description="This permanently removes the custom role. Users with this role will lose its permissions."
+      @update:open="(v) => { if (!v) deletingRole = null; }"
+    >
+      <div class="flex justify-end gap-2">
+        <Button variant="outline" size="sm" type="button" @click="deletingRole = null">Cancel</Button>
+        <Button variant="destructive" size="sm" type="button" :disabled="deleting" @click="confirmDeleteRole">
+          {{ deleting ? 'Deleting...' : 'Delete Role' }}
+        </Button>
       </div>
     </Dialog>
-  </div>
+  </Card>
 </template>

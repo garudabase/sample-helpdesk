@@ -208,4 +208,93 @@ final class RoleController extends AbstractController
             ),
         ]);
     }
+
+    #[Route('/{id}', name: 'roles_update', methods: ['PATCH'])]
+    #[IsGranted('roles:write')]
+    public function update(string $id, Request $request): JsonResponse
+    {
+        try {
+            $uuid = Uuid::fromString($id);
+        } catch (\InvalidArgumentException) {
+            throw new NotFoundHttpException('Role not found.');
+        }
+
+        /** @var Role|null $role */
+        $role = $this->entityManager->getRepository(Role::class)->find($uuid);
+        if (!$role instanceof Role) {
+            throw new NotFoundHttpException('Role not found.');
+        }
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($request->getContent(), true) ?: [];
+
+        if (\is_string($payload['description'] ?? null)) {
+            $role->setDescription(trim($payload['description']));
+        }
+
+        if (\is_array($payload['permissions'] ?? null) && 'ROLE_SUPER_ADMIN' !== $role->getName()) {
+            foreach ($role->getPermissions()->toArray() as $existing) {
+                $role->removePermission($existing);
+            }
+            foreach ($payload['permissions'] as $code) {
+                if (!\is_string($code)) {
+                    continue;
+                }
+                $perm = $this->entityManager->getRepository(Permission::class)->findOneBy(['code' => $code]);
+                if ($perm instanceof Permission) {
+                    $role->addPermission($perm);
+                }
+            }
+        }
+
+        $this->entityManager->flush();
+
+        $this->auditLogger->logAudit('role.updated', 'role', $role->getId()->toRfc4122(), 'success', [
+            'name' => $role->getName(),
+        ]);
+
+        return $this->json([
+            'id' => $role->getId()->toRfc4122(),
+            'name' => $role->getName(),
+            'description' => $role->getDescription(),
+            'is_system' => $role->isSystem(),
+            'permissions' => array_map(
+                static fn (Permission $p): string => $p->getCode(),
+                $role->getPermissions()->toArray(),
+            ),
+        ]);
+    }
+
+    #[Route('/{id}', name: 'roles_delete', methods: ['DELETE'])]
+    #[IsGranted('roles:write')]
+    public function delete(string $id): JsonResponse
+    {
+        try {
+            $uuid = Uuid::fromString($id);
+        } catch (\InvalidArgumentException) {
+            throw new NotFoundHttpException('Role not found.');
+        }
+
+        /** @var Role|null $role */
+        $role = $this->entityManager->getRepository(Role::class)->find($uuid);
+        if (!$role instanceof Role) {
+            throw new NotFoundHttpException('Role not found.');
+        }
+
+        if ($role->isSystem()) {
+            throw new BadRequestHttpException('System roles cannot be deleted.');
+        }
+
+        $roleId = $role->getId()->toRfc4122();
+        $roleName = $role->getName();
+
+        $this->entityManager->remove($role);
+        $this->entityManager->flush();
+
+        $this->auditLogger->logAudit('role.deleted', 'role', $roleId, 'success', [
+            'name' => $roleName,
+        ]);
+
+        return $this->json(null, Response::HTTP_NO_CONTENT);
+    }
 }
