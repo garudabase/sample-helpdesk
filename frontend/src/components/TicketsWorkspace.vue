@@ -8,6 +8,7 @@ import Alert from '@/components/ui/Alert.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import Fab from '@/components/ui/Fab.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
+import { parseProblemDetails } from '@/lib/errors';
 
 interface TicketItem {
   id: string;
@@ -36,6 +37,7 @@ const filterPriority = ref('');
 const showCreate = ref(false);
 const creating = ref(false);
 const createError = ref('');
+const fieldErrors = ref<Record<string, string>>({});
 const newSubject = ref('');
 const newDescription = ref('');
 const newPriority = ref<'low' | 'medium' | 'high' | 'critical'>('medium');
@@ -70,6 +72,7 @@ async function loadTickets(targetPage = 1) {
 async function submitTicket() {
   creating.value = true;
   createError.value = '';
+  fieldErrors.value = {};
   try {
     const res = await fetch('/api/tickets', {
       method: 'POST',
@@ -88,7 +91,9 @@ async function submitTicket() {
     });
     const data = await res.json();
     if (!res.ok) {
-      createError.value = data.detail || 'Validation failed.';
+      const parsed = parseProblemDetails(data);
+      fieldErrors.value = parsed.fieldErrors;
+      createError.value = Object.keys(parsed.fieldErrors).length === 0 ? parsed.message : '';
       return;
     }
     showCreate.value = false;
@@ -260,14 +265,19 @@ onMounted(() => {
         <Alert v-if="createError" variant="destructive">{{ createError }}</Alert>
         <div class="space-y-1.5">
           <label class="text-xs font-medium text-muted-foreground">Subject</label>
-          <Input v-model="newSubject" required placeholder="Brief summary of the issue" />
+          <Input
+            v-model="newSubject"
+            placeholder="Brief summary of the issue"
+            :class="fieldErrors.subject ? 'border-destructive focus-visible:ring-destructive' : ''"
+          />
+          <p v-if="fieldErrors.subject" class="text-xs text-red-400">{{ fieldErrors.subject }}</p>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="space-y-1.5">
             <label class="text-xs font-medium text-muted-foreground">Priority</label>
             <select
               v-model="newPriority"
-              class="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              class="h-10 w-full rounded-lg border border-border bg-background px-3 text-base md:text-sm"
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -279,7 +289,7 @@ onMounted(() => {
             <label class="text-xs font-medium text-muted-foreground">Category</label>
             <select
               v-model="newCategory"
-              class="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              class="h-10 w-full rounded-lg border border-border bg-background px-3 text-base md:text-sm"
             >
               <option value="general">General</option>
               <option value="access">Access / SSO</option>
@@ -293,11 +303,16 @@ onMounted(() => {
           <label class="text-xs font-medium text-muted-foreground">Description</label>
           <textarea
             v-model="newDescription"
-            required
             rows="4"
             placeholder="Steps to reproduce, impact, tenant ID..."
-            class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+            :class="[
+              'w-full rounded-lg border bg-background px-3 py-2 text-base md:text-sm text-foreground focus:outline-none focus:ring-2',
+              fieldErrors.description
+                ? 'border-destructive focus:ring-destructive/40'
+                : 'border-border focus:ring-primary/40',
+            ]"
           />
+          <p v-if="fieldErrors.description" class="text-xs text-red-400">{{ fieldErrors.description }}</p>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" @click="showCreate = false">Cancel</Button>
