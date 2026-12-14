@@ -70,7 +70,9 @@ jobs:
 
       - name: Run Doctrine migrations
         working-directory: backend
-        run: php bin/console doctrine:migrations:migrate --env=test --no-interaction
+        run: |
+          php bin/console doctrine:database:create --env=test --if-not-exists
+          php bin/console doctrine:migrations:migrate --env=test --no-interaction
 
       - name: PHP-CS-Fixer check
         working-directory: backend
@@ -78,7 +80,9 @@ jobs:
 
       - name: PHPStan level max
         working-directory: backend
-        run: vendor/bin/phpstan analyse --memory-limit=512M
+        run: |
+          php bin/console cache:warmup --env=dev
+          vendor/bin/phpstan analyse --memory-limit=512M
 
       - name: PHPUnit functional & security tests
         working-directory: backend
