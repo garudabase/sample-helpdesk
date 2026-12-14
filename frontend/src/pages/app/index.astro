@@ -1,6 +1,5 @@
 ---
 import AppShell from '@/layouts/AppShell.astro';
-import SessionManager from '@/components/SessionManager.vue';
 import { t } from '@/lib/i18n';
 
 const user = Astro.locals.user;
@@ -70,6 +69,4 @@ const labels = t(Astro.locals.locale);
       <p class="mt-1 text-xs text-muted-foreground">Edit profile, upload avatar, manage MFA (TOTP) & sessions.</p>
     </a>
   </div>
-
-  <SessionManager client:load labels={labels} />
 </AppShell>
