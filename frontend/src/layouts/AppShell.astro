@@ -54,8 +54,10 @@ const navItems = allNavItems.filter((item) => hasPermission(Astro.locals.user, i
         ))}
       </nav>
       <div class="border-t border-border p-4 text-xs text-muted-foreground">
-        <div class="truncate font-medium text-foreground">{userEmail}</div>
-        <div class="mt-0.5">Zero-Trust BFF Session</div>
+        <a href="/app/profile" class="block rounded-lg p-1.5 -m-1.5 hover:bg-secondary transition-colors">
+          <div class="truncate font-medium text-foreground">{userEmail}</div>
+          <div class="mt-0.5">Helpdesk Workspace &bull; Profile</div>
+        </a>
       </div>
     </aside>
 

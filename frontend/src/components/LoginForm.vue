@@ -113,7 +113,7 @@ async function quickDevSignIn() {
         <h1 class="text-xl font-bold tracking-tight">
           {{ isRegister ? labels.register : labels.signIn }}
         </h1>
-        <p class="text-xs text-muted-foreground">BFF HttpOnly Cookie Session</p>
+        <p class="text-xs text-muted-foreground">GarudaBase Helpdesk</p>
       </div>
     </div>
 
