@@ -14,12 +14,12 @@ const labels = t(locale);
 const { title, active, userEmail } = Astro.props;
 
 const allNavItems = [
-  { key: 'dashboard', href: '/app', label: labels.dashboard, permission: undefined },
-  { key: 'tickets', href: '/app/tickets', label: 'Helpdesk Tickets', permission: undefined },
-  { key: 'profile', href: '/app/profile', label: 'Profile', permission: undefined },
-  { key: 'users', href: '/app/users', label: labels.usersTitle, permission: 'users:read' },
-  { key: 'roles', href: '/app/roles', label: labels.rolesTitle, permission: 'roles:read' },
-  { key: 'audit-logs', href: '/app/audit-logs', label: labels.auditLogs, permission: 'audit:read' },
+  { key: 'dashboard', href: '/app', label: labels.dashboard, mobileLabel: 'Dashboard', permission: undefined },
+  { key: 'tickets', href: '/app/tickets', label: 'Helpdesk Tickets', mobileLabel: 'Tickets', permission: undefined },
+  { key: 'profile', href: '/app/profile', label: 'Profile', mobileLabel: 'Profile', permission: undefined },
+  { key: 'users', href: '/app/users', label: labels.usersTitle, mobileLabel: 'Users', permission: 'users:read' },
+  { key: 'roles', href: '/app/roles', label: labels.rolesTitle, mobileLabel: 'Roles', permission: 'roles:read' },
+  { key: 'audit-logs', href: '/app/audit-logs', label: labels.auditLogs, mobileLabel: 'Audit', permission: 'audit:read' },
 ] as const;
 
 const navItems = allNavItems.filter((item) => hasPermission(Astro.locals.user, item.permission));
@@ -143,11 +143,50 @@ const navItems = allNavItems.filter((item) => hasPermission(Astro.locals.user, i
             <a
               href={item.href}
               class:list={[
-                'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-[11px] font-medium transition-colors',
+                'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium transition-colors',
                 active === item.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
               ]}
             >
-              <span class="truncate max-w-full">{item.label}</span>
+              {item.key === 'dashboard' && (
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="7" height="9" x="3" y="3" rx="1" />
+                  <rect width="7" height="5" x="14" y="3" rx="1" />
+                  <rect width="7" height="9" x="14" y="12" rx="1" />
+                  <rect width="7" height="5" x="3" y="16" rx="1" />
+                </svg>
+              )}
+              {item.key === 'tickets' && (
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                  <path d="M13 5v2M13 17v2M13 11v2" />
+                </svg>
+              )}
+              {item.key === 'profile' && (
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              )}
+              {item.key === 'users' && (
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              )}
+              {item.key === 'roles' && (
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                </svg>
+              )}
+              {item.key === 'audit-logs' && (
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 12h-5M15 8h-5M19 17V5a2 2 0 0 0-2-2H4" />
+                  <path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" />
+                </svg>
+              )}
+              <span class="truncate max-w-full">{item.mobileLabel}</span>
             </a>
           ))}
         </div>
