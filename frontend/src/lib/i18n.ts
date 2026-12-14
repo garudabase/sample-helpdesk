@@ -14,7 +14,7 @@ export function resolveLocale(acceptLanguage: string | null, cookieLocale?: stri
 
 const MESSAGES = {
   en: {
-    appTitle: 'GarudaBase Enterprise Portal',
+    appTitle: 'GarudaBase Helpdesk',
     signIn: 'Sign In',
     register: 'Create Account',
     email: 'Email Address',
