@@ -1,0 +1,22 @@
+---
+import AppShell from '@/layouts/AppShell.astro';
+import TicketDetailView from '@/components/TicketDetailView.vue';
+import { hasPermission } from '@/lib/rbac';
+
+const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect('/login');
+}
+
+const ticketId = Astro.params.id ?? '';
+const canResolve = hasPermission(user, 'tickets:resolve');
+const canInternalNote = hasPermission(user, 'tickets:internal_note');
+---
+<AppShell title="Ticket Detail" active="tickets" userEmail={user.email}>
+  <TicketDetailView
+    client:load
+    ticketId={ticketId}
+    canResolve={canResolve}
+    canInternalNote={canInternalNote}
+  />
+</AppShell>

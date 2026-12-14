@@ -1,0 +1,64 @@
+---
+import AppShell from '@/layouts/AppShell.astro';
+import AccountDangerZone from '@/components/AccountDangerZone.vue';
+import MfaSetupCard from '@/components/MfaSetupCard.vue';
+import ProfileSettingsCard from '@/components/ProfileSettingsCard.vue';
+import SessionManager from '@/components/SessionManager.vue';
+import { t } from '@/lib/i18n';
+
+const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect('/login');
+}
+
+const labels = t(Astro.locals.locale);
+---
+<AppShell title={labels.dashboard} active="dashboard" userEmail={user.email}>
+  <div class="mb-6 rounded-xl border border-border bg-card p-6 shadow-sm">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">{labels.dashboard}</h1>
+        <p class="text-sm text-muted-foreground">{user.email}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-500 dark:text-emerald-300">
+          {user.status}
+        </span>
+        <span class="inline-flex items-center rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+          MFA: {user.mfa_enabled ? 'Enabled' : 'Disabled'}
+        </span>
+      </div>
+    </div>
+
+    <div class="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+      <div>
+        <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{labels.roles}</div>
+        <div class="flex flex-wrap gap-1.5">
+          {user.roles.map((role) => (
+            <span class="inline-flex items-center rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary">
+              {role}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{labels.permissions}</div>
+        <div class="flex flex-wrap gap-1.5">
+          {user.permissions.length > 0
+            ? user.permissions.map((perm) => (
+              <span class="inline-flex items-center rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                {perm}
+              </span>
+            ))
+            : <span class="text-sm text-muted-foreground">—</span>}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ProfileSettingsCard client:load initialFullName={user.full_name ?? ''} hasAvatar={Boolean(user.avatar_url)} labels={labels} />
+  <MfaSetupCard client:load labels={labels} />
+  <SessionManager client:load labels={labels} />
+  <AccountDangerZone client:load labels={labels} />
+</AppShell>

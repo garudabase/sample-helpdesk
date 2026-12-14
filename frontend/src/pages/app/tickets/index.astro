@@ -1,0 +1,12 @@
+---
+import AppShell from '@/layouts/AppShell.astro';
+import TicketsWorkspace from '@/components/TicketsWorkspace.vue';
+
+const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect('/login');
+}
+---
+<AppShell title="Helpdesk Tickets" active="tickets" userEmail={user.email}>
+  <TicketsWorkspace client:load />
+</AppShell>
