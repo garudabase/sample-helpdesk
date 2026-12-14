@@ -22,6 +22,10 @@ const props = defineProps<{
     verifyEmailLink: string;
     passwordStrength: string;
   };
+  devQuickLogin?: {
+    email: string;
+    password: string;
+  } | null;
 }>();
 
 const isRegister = ref(false);
@@ -85,6 +89,13 @@ async function submit() {
   } finally {
     loading.value = false;
   }
+}
+
+async function quickDevSignIn() {
+  if (!props.devQuickLogin?.email || !props.devQuickLogin?.password) return;
+  email.value = props.devQuickLogin.email;
+  password.value = props.devQuickLogin.password;
+  await submit();
 }
 </script>
 
@@ -192,6 +203,25 @@ async function submit() {
     <div class="mt-4 flex justify-between text-xs text-muted-foreground">
       <a href="/forgot-password" class="hover:text-primary hover:underline">{{ labels.forgotPassword }}</a>
       <a href="/verify-email" class="hover:text-primary hover:underline">{{ labels.verifyEmailLink }}</a>
+    </div>
+
+    <div
+      v-if="devQuickLogin?.email && devQuickLogin?.password && !isRegister && !requiresMfa"
+      class="mt-4 rounded-lg border border-dashed border-amber-500/40 bg-amber-500/5 p-3"
+    >
+      <div class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-amber-500">
+        Dev Quick Login
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        class="w-full text-xs"
+        :disabled="loading"
+        @click="quickDevSignIn"
+      >
+        Sign in as {{ devQuickLogin.email }}
+      </Button>
     </div>
 
     <div class="mt-6 flex items-center justify-center gap-2 border-t border-border pt-4 text-sm text-muted-foreground">
