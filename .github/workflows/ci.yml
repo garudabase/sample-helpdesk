@@ -80,7 +80,9 @@ jobs:
 
       - name: PHPStan level max
         working-directory: backend
-        run: vendor/bin/phpstan analyse --memory-limit=512M
+        run: |
+          php bin/console cache:warmup --env=dev
+          vendor/bin/phpstan analyse --memory-limit=512M
 
       - name: PHPUnit functional & security tests
         working-directory: backend
