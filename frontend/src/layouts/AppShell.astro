@@ -5,7 +5,7 @@ import { hasPermission } from '@/lib/rbac';
 
 interface Props {
   title: string;
-  active: 'dashboard' | 'tickets' | 'users' | 'roles' | 'audit-logs';
+  active: 'dashboard' | 'tickets' | 'profile' | 'users' | 'roles' | 'audit-logs';
   userEmail: string;
 }
 
@@ -16,6 +16,7 @@ const { title, active, userEmail } = Astro.props;
 const allNavItems = [
   { key: 'dashboard', href: '/app', label: labels.dashboard, permission: undefined },
   { key: 'tickets', href: '/app/tickets', label: 'Helpdesk Tickets', permission: undefined },
+  { key: 'profile', href: '/app/profile', label: 'Profile', permission: undefined },
   { key: 'users', href: '/app/users', label: labels.usersTitle, permission: 'users:read' },
   { key: 'roles', href: '/app/roles', label: labels.rolesTitle, permission: 'roles:read' },
   { key: 'audit-logs', href: '/app/audit-logs', label: labels.auditLogs, permission: 'audit:read' },
